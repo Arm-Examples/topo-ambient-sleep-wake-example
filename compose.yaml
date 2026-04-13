@@ -13,6 +13,6 @@ services:
 
 x-topo:
   name: "CM0+ Demo"
-  description: "Deploys the STM32MP257F-DK CM0PLUS_DEMO firmware to the Cortex-M0+ via remoteproc. The M0+ prints 'Hello from CM0+' over LPUART1 every 2 seconds. Connect a USB-C cable to the ST-Link connector to observe output at 115200 baud."
+  description: "A project containing CM0PLUS_DEMO for STM32MP257F-DK, alongside a web app, which enables (with minor hardware modifications) the Cortex M0+ to wake the Cortex A from sleep."
   features:
     - "remoteproc-runtime"

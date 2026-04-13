@@ -5,7 +5,5 @@ services:
     platform: linux/arm64
     privileged: true
     restart: always
-    environment:
-      - SLEEP_MODE=deep
     ports:
       - "8080:8080"
