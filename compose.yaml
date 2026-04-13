@@ -1,0 +1,18 @@
+services:
+  cm0plus:
+    extends:
+      file: cm0plus/compose.yaml
+      service: cm0plus
+    annotations:
+      remoteproc.name: m0
+
+  power-test:
+    extends:
+      file: power-test/compose.yaml
+      service: power-test
+
+x-topo:
+  name: "CM0+ Demo"
+  description: "Deploys the STM32MP257F-DK CM0PLUS_DEMO firmware to the Cortex-M0+ via remoteproc. The M0+ prints 'Hello from CM0+' over LPUART1 every 2 seconds. Connect a USB-C cable to the ST-Link connector to observe output at 115200 baud."
+  features:
+    - "remoteproc-runtime"

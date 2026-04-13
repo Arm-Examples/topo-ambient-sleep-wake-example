@@ -1,0 +1,5 @@
+services:
+  cm0plus:
+    build:
+      context: .
+    runtime: io.containerd.remoteproc.v1
