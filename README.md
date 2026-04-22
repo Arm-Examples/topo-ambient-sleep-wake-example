@@ -6,7 +6,7 @@ This repo is based on the [CM0PLUS_DEMO example provided by STMicroelectronics](
 
 ## What this project contains
 
-- `cm0plus/`: M0+ firmware, built into a container image loaded by `io.containerd.remoteproc.v1`
+- `cm0plus/`: M0+ firmware, built into a container image loaded by [remoteproc runtime](https://github.com/arm/remoteproc-runtime).
 - `power-test/`: A35 web app (`:8080`) to:
   - Select sleep time and initiate sleep.
   - Show debug stats and live telemetry
@@ -48,3 +48,4 @@ To watch the dmesg logs as you sleep and wake the board.
 
 ## Notes
 About 1 in 20 sleep/wakes cycles, the board fails to re-wake. Please press the 'WAKE' button on the board to re-wake.
+If you know the cause of this, please drop a PR!
