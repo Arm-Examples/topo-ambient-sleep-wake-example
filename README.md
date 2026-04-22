@@ -1,4 +1,4 @@
-# STM32MP257F-DK ambient subsystem sleep/wake demo
+# STM32MP257F-DK low power sleep/wake demo with Cortex M0+
 
 Deploys STM32 `CM0PLUS_DEMO` firmware to the Cortex-M0+ (`remoteproc m0`) using [topo](https://github.com/topolabs/topo), plus a web app for sleep/wake testing.
 
@@ -31,13 +31,11 @@ cat /sys/class/remoteproc/remoteproc*/name
 cat /sys/class/remoteproc/remoteproc*/state
 ```
 
-`m0` should be present and `running`. **This application will stop firmware on the m3.**
+`m0` should be present and `running`. **This application will stop firmware on the M33.**
 
 If you connect to the board over serial (via ST-LINK), you can use a tool such as 
 `picocom -b 115200 /dev/cu.usbmodem*` 
 To watch the dmesg logs as you sleep and wake the board.
-
-### Telemetry fields
 
 ## Minimal debug checklist
 
