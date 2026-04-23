@@ -1,6 +1,7 @@
 # STM32MP257F-DK low power sleep/wake demo with Cortex M0+
 
-Deploys STM32 `CM0PLUS_DEMO` firmware to the Cortex-M0+ (`remoteproc m0`) using [topo](https://github.com/topolabs/topo), plus a web app for sleep/wake testing.
+This demo shows how the always-on Cortex-M0+ can suspend the A35 core when idle and wake it back up on demand, saving significant power in battery or thermally-constrained systems.
+The pattern is demonstrated through a simple web app, deployed alongside the M0+ firmware with a single `topo deploy` command using [topo](https://github.com/topolabs/topo).
 
 This repo is based on the [CM0PLUS_DEMO example provided by STMicroelectronics](https://github.com/STMicroelectronics/STM32CubeMP2/tree/main/Projects/STM32MP257F-EV1/Demonstrations/CM0PLUS_DEMO) and adapted for use with topo and remoteproc.
 
