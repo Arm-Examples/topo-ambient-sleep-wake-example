@@ -50,3 +50,8 @@ To watch the dmesg logs as you sleep and wake the board.
 ## Notes
 About 1 in 20 sleep/wakes cycles, the board fails to re-wake. Please press the 'WAKE' button on the board to re-wake.
 If you know the cause of this, please drop a PR!
+
+## Licensing
+This project is licensed under Apache 2.0.
+The low-power-firmware/ directory contains STMicroelectronicesource code licensed under BSD 3-Clause.
+See the LICENSE files within that directory.
