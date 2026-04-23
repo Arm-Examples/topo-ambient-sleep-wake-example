@@ -2,6 +2,7 @@
   ******************************************************************************
   * @file    main.c
   * @author  MCD Application Team
+  * @modified Luke Parkin, Arm Ltd — added IPCC wake signalling and shared memory telemetry
   * @brief   Main program body
   ******************************************************************************
   * @attention
