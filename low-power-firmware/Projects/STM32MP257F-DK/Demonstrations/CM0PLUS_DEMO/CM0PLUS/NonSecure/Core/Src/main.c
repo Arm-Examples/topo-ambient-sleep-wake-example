@@ -47,8 +47,8 @@ static volatile uint32_t *ipc_wa_lptim4_irq_count_addr;
 static volatile uint32_t *ipc_wake_notify_tx_count_addr;
 /* Private variables ---------------------------------------------------------*/
 uint32_t count = 0;
-static uint32_t delay_s = 5; /* 5s */
-static uint32_t wakeup = 0;
+static volatile uint32_t delay_s = 5; /* 5s */
+static volatile uint32_t wakeup = 0;
 /* Private function prototypes -----------------------------------------------*/
 void MX_IPCC_Init();
 void MX_IPCC_DeInit();
