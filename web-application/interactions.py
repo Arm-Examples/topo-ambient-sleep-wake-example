@@ -1,11 +1,3 @@
-"""
-Hardware control for the CM0+ standby/wakeup demo (STM32MP257F-DK).
-
-  IPC_SHM_PHYS = 0x200C6000  (LPSRAM4, 8K shared memory)
-  MBOX_DEV     = /dev/mailbox0
-  IPCC_CH1S    = bit 16      (channel 1 occupied: A35 -> M0+)
-"""
-
 import errno
 import mmap
 import os
@@ -35,12 +27,7 @@ _SYS_POWER_STATE = Path("/sys/power/state")
 _SYS_POWER_MEM_SLEEP = Path("/sys/power/mem_sleep")
 _REMOTEPROC_DIR = Path("/sys/class/remoteproc")
 
-_last_sleep_result: dict = {}
 _ipcc_send_lock = threading.Lock()
-
-
-def get_last_sleep_result() -> dict:
-    return _last_sleep_result
 
 
 def _devmem_write(phys: int, data: bytes) -> None:
@@ -144,81 +131,43 @@ def notify_m0plus() -> None:
         raise OSError("notify_m0plus failed without errno")
 
 
-def arm_ipcc2_wakeup() -> None:
-    """Enable IPCC2 as a wakeup source so M0+ TX notification can wake the A35."""
+def enable_ipcc2_wakeup() -> None:
+    if IPCC2_WAKEUP.read_text().strip() == "enabled":  # Needed for m0 to wake kernel
+        return
+    IPCC2_WAKEUP.write_text("enabled\n")
+
+
+def trigger_exti2_line60() -> None:
     try:
-        IPCC2_WAKEUP.write_text("enabled\n")
-    except OSError:
-        pass
-
-
-def trigger_exti2_line60() -> str:
-    """Trigger EXTI2 SWIER line 60 (CPU1 SEV) before entering standby.
-
-    Returns "ok" on success, or an error string on failure.
-    """
-    try:
+        # Required by CM0 low-power workaround: pulse EXTI2 line 60 just before standby.
         _devmem_write(EXTI2_SWIER2, struct.pack("<I", EXTI2_LINE60))
-        return "ok"
     except OSError as e:
-        return f"error:{e}"
+        raise RuntimeError(f"Failed to pulse exti2 line60:{e}")
 
 
-def select_sleep_state() -> str:
-    """Pick /sys/power/state: prefer standby (STM32MP2 CStandby), then mem (Standby1)."""
+def assert_mem_sleep_state_exists() -> str:
+    """Gets the 'mem' sleep state, else raises"""
     states = set(_SYS_POWER_STATE.read_text().split())
     if "mem" in states:
         return "mem"
     raise OSError(f"no supported sleep state in {sorted(states)}")
 
 
-def set_mem_sleep_deep() -> str:
-    """Write 'deep' to /sys/power/mem_sleep so 'mem' triggers STM32MP2 Standby1.
-
-    Returns the value read back after writing, or an error string.
-    Without this, 'mem' defaults to s2idle (Suspend-to-Idle) — NOT Standby1.
-    """
-    try:
-        _SYS_POWER_MEM_SLEEP.write_text("deep\n")
-        return _SYS_POWER_MEM_SLEEP.read_text().strip()
-    except OSError as e:
-        return f"error:{e}"
+def set_mem_sleep_deep() -> None:
+    """Write 'deep' to /sys/power/mem_sleep so 'mem' triggers STM32MP2 Standby1."""
+    _SYS_POWER_MEM_SLEEP.write_text("deep\n")
 
 
-def standby_later(state: str, delay_s: float = 1.5) -> None:
-    """Trigger A35 standby after a brief pause so the HTTP response can escape."""
+def standby() -> None:
+    sleep_state = assert_mem_sleep_state_exists()
 
-    def go():
-        global _last_sleep_result
-        result = {
-            "state": state,
-            "armed_ipcc2_wakeup": False,
-            "mem_sleep_after": "",
-            "exti2": "not-run",
-            "state_write": "not-run",
-        }
-        try:
-            time.sleep(delay_s)
-            arm_ipcc2_wakeup()
-            result["armed_ipcc2_wakeup"] = True
+    enable_ipcc2_wakeup()
 
-            # Must set mem_sleep=deep so "mem" -> STM32MP2 Standby1, not s2idle.
-            if state == "mem":
-                result["mem_sleep_after"] = set_mem_sleep_deep()
+    set_mem_sleep_deep()
 
-            # Required by CM0 low-power workaround: pulse EXTI2 line 60 just before standby.
-            result["exti2"] = trigger_exti2_line60()
+    trigger_exti2_line60()
 
-            _SYS_POWER_STATE.write_text(f"{state}\n")
-            result["state_write"] = "ok"
-        except OSError as e:
-            result["state_write"] = f"error:{e}"
-        except Exception as e:
-            result["state_write"] = f"error:{e}"
-        finally:
-            _last_sleep_result = result
-
-    threading.Thread(target=go, daemon=True).start()
+    _SYS_POWER_STATE.write_text(f"{sleep_state}\n")  # This is a blocking syscall
 
 
 def find_remoteproc_state_path(name_substr: str) -> Path | None:
