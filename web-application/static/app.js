@@ -50,13 +50,11 @@ async function refresh_telemetry() {
 }
 
 async function send_delay(delay_seconds) {
-  const response = await fetch('/sleep', {
+  return fetch('/sleep', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({delay_s: delay_seconds}),
   });
-  if (!response.ok) throw new Error('HTTP ' + response.status);
-  return await response.json();
 }
 
 async function start_test() {
@@ -67,7 +65,21 @@ async function start_test() {
   set_status('Primary CPU entering standby...');
 
   try {
-    const data = await send_delay(delay_seconds);
+    const response = await send_delay(delay_seconds);
+    if (response.status === 400) {
+      const body = await response.json().catch(() => ({}));
+      console.log('400:', body.error);
+      set_buttons(true);
+      return;
+    }
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      console.log('error:', body.error);
+      set_status('Error');
+      set_buttons(true);
+      return;
+    }
+    const data = await response.json();
     if (data.telemetry) render_telemetry(data.telemetry);
     if (data.status === 'sleeping') {
       set_status('Primary CPU entering standby...', 'sleeping');
