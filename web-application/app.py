@@ -62,7 +62,9 @@ class Handler(BaseHTTPRequestHandler):
 
         telemetry = {}
         try:
-            telemetry = interactions.read_telemetry()
+            telemetry = (
+                interactions.read_telemetry()
+            )  # Ensure telemetry is up-to-date before sleep
         except OSError:
             pass
 
@@ -94,9 +96,6 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
-
-    def log_message(self, fmt, *args):  # just a demo application
-        pass
 
 
 if __name__ == "__main__":
