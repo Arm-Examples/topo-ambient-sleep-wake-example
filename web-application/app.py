@@ -3,6 +3,7 @@ import json
 import os
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from typing import Any
 
 import interactions
 
@@ -10,7 +11,7 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
 class Handler(BaseHTTPRequestHandler):
-    def do_GET(self):
+    def do_GET(self) -> None:
         if self.path == "/health":
             self._respond_json(200, {"status": "ok"})
         elif self.path == "/telemetry":
@@ -27,7 +28,7 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self._respond_json(404, {"error": "not found"})
 
-    def do_POST(self):
+    def do_POST(self) -> None:
         if self.path != "/sleep":
             self._respond_json(404, {"error": "not found"})
             return
@@ -59,19 +60,18 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             pass
 
-        m33_status = interactions.stop_m33_remoteproc()
+        interactions.stop_m33_remoteproc()
         self._respond_json(
             200,
             {
                 "status": "sleeping",
                 "delay_s": delay_s,
                 "telemetry": telemetry,
-                "m33": m33_status,
             },
         )
         interactions.standby()
 
-    def _respond_json(self, code: int, data: dict) -> None:
+    def _respond_json(self, code: int, data: dict[str, Any]) -> None:
         self._send(code, "application/json", json.dumps(data).encode())
 
     def _send_static(self, rel_path: str, content_type: str) -> None:

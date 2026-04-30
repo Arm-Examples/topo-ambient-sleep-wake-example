@@ -1,5 +1,6 @@
 FROM debian:bookworm-slim AS build
 
+# hadolint ignore=DL3008
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc-arm-none-eabi \
     libnewlib-arm-none-eabi \

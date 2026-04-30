@@ -5,6 +5,7 @@ import struct
 import threading
 import time
 from pathlib import Path
+from typing import Any
 
 IPC_SHM_PHYS = 0x200C6000
 IPC_CMD_PHYS = IPC_SHM_PHYS + 0x200
@@ -75,7 +76,7 @@ def write_sleep_time_to_shm(delay_s: int) -> None:
 
 
 def read_u32(phys: int) -> int:
-    return struct.unpack("<I", _devmem_read(phys, 4))[0]
+    return int(struct.unpack("<I", _devmem_read(phys, 4))[0])
 
 
 def read_cstr(phys: int, max_len: int = 16) -> str:
@@ -86,7 +87,7 @@ def read_cstr(phys: int, max_len: int = 16) -> str:
     return raw.decode(errors="replace")
 
 
-def read_telemetry() -> dict:
+def read_telemetry() -> dict[str, Any]:
     return {
         "shm_delay_str": read_cstr(IPC_CMD_PHYS, 16),
         "cm0_heartbeat": read_u32(IPC_HB_PHYS),
@@ -194,7 +195,7 @@ def find_remoteproc_state_path(name_substr: str) -> Path | None:
     return None
 
 
-def stop_m33_remoteproc():
+def stop_m33_remoteproc() -> None:
     """Stop the M33 remoteproc if running to avoid deep suspend EBUSY."""
     m33_state_path = find_remoteproc_state_path("m33")
     if m33_state_path is None:
@@ -214,7 +215,7 @@ def stop_m33_remoteproc():
         raise RuntimeError(f"failed to stop m33: {state}")
 
 
-def restart_m0_remoteproc():
+def restart_m0_remoteproc() -> None:
     m0_state_path = find_remoteproc_state_path("m0")
     if not m0_state_path:
         raise RuntimeError("m0 remoteproc not found")
