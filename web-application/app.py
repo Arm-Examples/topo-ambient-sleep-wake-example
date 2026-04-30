@@ -11,8 +11,8 @@ reconnects, showing a live "sleeping..." indicator.
 import json
 import os
 import time
-from pathlib import Path
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
 
 import interactions
 
@@ -102,7 +102,8 @@ class Handler(BaseHTTPRequestHandler):
                 interactions.notify_m0plus()
             except OSError:
                 self._json(
-                    500, {"error": f"notify_m0plus: {e}", "recovery": notify_recovery}
+                    500,
+                    {"error": f"notify_m0plus: {e}", "recovery": "Failed to reboot"},
                 )
                 return
 

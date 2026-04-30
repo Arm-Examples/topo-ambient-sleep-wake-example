@@ -236,52 +236,59 @@ def find_remoteproc_state_path(name_substr: str) -> str | None:
     return None
 
 
-def stop_m33_remoteproc() -> str:
+def stop_m33_remoteproc():
     """Stop the M33 remoteproc if running to avoid deep suspend EBUSY."""
     m33_state_path = find_remoteproc_state_path("m33")
-    if not m33_state_path:
-        return "m33_not_found"
+    if m33_state_path is None:
+        assert "m33_not_found"
 
-    try:
-        with open(m33_state_path, "r") as f:
-            state = f.read().strip()
-    except OSError as e:
-        return f"m33_state_read_failed:{e}"
+    with open(m33_state_path, "r") as f:
+        state = f.read().strip()
 
-    if state != "running":
-        return f"m33_state:{state}"
+    if state == "offline":
+        return
+    elif state != "running":
+        raise RuntimeError(f"m33 in unknown state: {state}")
 
-    try:
-        with open(m33_state_path, "w") as f:
-            f.write("stop\n")
-    except OSError as e:
-        return f"m33_stop_failed:{e}"
+    with open(m33_state_path, "w") as f:
+        f.write("stop\n")
+    time.sleep(1)
 
-    try:
-        with open(m33_state_path, "r") as f:
-            state_after = f.read().strip()
-    except OSError as e:
-        return f"m33_state_verify_failed:{e}"
-    return f"m33_state:{state_after}"
+    with open(m33_state_path, "r") as f:
+        state = f.read().strip()
+    if state != "offline":
+        raise RuntimeError(f"failed to stop m33: {state}")
 
 
-def restart_m0_remoteproc() -> str:
-    """Best-effort M0 reset used to recover from mailbox channel wedging."""
+def restart_m0_remoteproc():
     m0_state_path = find_remoteproc_state_path("m0")
-    if not m0_state_path:
-        return "m0_not_found"
-    try:
+    if m0_state_path is None:
+        assert "m0 could not be found"
+
+    with open(m0_state_path, "r") as f:
+        state = f.read().strip()
+    if state == "running":
         with open(m0_state_path, "w") as f:
             f.write("stop\n")
-        time.sleep(0.6)
-        with open(m0_state_path, "w") as f:
-            f.write("start\n")
-        time.sleep(0.6)
-        with open(m0_state_path, "r") as f:
-            state = f.read().strip()
-        return f"m0_state:{state}"
-    except OSError as e:
-        return f"m0_restart_failed:{e}"
+        time.sleep(1)
+    elif state == "offline":
+        pass
+    else:
+        raise RuntimeError(f"Unknown State of m0: {state}")
+
+    with open(m0_state_path, "r") as f:
+        state = f.read().strip()
+
+    if state != "offline":
+        raise RuntimeError(f"Could not stop m0: {state}")
+
+    with open(m0_state_path, "w") as f:
+        f.write("start\n")
+    time.sleep(1)
+    with open(m0_state_path, "r") as f:
+        state = f.read().strip()
+        if state != "running":
+            raise RuntimeError(f"m0 did not restart: {state}")
 
 
 def wait_for_m0_heartbeat(timeout_s: float = 2.5) -> bool:
