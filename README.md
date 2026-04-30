@@ -22,11 +22,11 @@ This builds the CMSIS application and python web container, and deploys both ser
 - `cm0plus`
 - `power-test`
 
-You can then visit the web page to put the A core to sleep. `http://hostname:8080`
+You can then visit the web page to put the A core to sleep. `http://[host]:8080`
 
 ## Verification
 
-If you want to check yourself, you can check that the remoteprocessors have had their firmware deployed by running:
+If you want to check yourself, you can check that the remoteprocessors have had their firmware deployed by running the following on the target:
 ```sh
 cat /sys/class/remoteproc/remoteproc*/name
 cat /sys/class/remoteproc/remoteproc*/state
@@ -35,17 +35,8 @@ cat /sys/class/remoteproc/remoteproc*/state
 `m0` should be present and `running`. **This application will stop firmware on the M33.**
 
 If you connect to the board over serial (via ST-LINK), you can use a tool such as 
-`picocom -b 115200 /dev/cu.usbmodem*` 
+`screen /dev/cu.usbmodem* 115200` 
 To watch the dmesg logs as you sleep and wake the board.
-
-## Minimal debug checklist
-
-1. `GET /telemetry` and confirm `cm0_heartbeat` increments.
-2. `POST /poke` and confirm `cm0_rx_count` increments.
-3. `POST /test-exti` and confirm `wa_cpu1_sev_count` increments.
-4. Run `/sleep` and after manual wake check:
-   - `cm0_wake_notify_tx_count` incremented => M0 attempted wake.
-   - If A35 did not wake, suspect hardware wake path first.
 
 ## Notes
 About 1 in 20 sleep/wakes cycles, the board fails to re-wake. Please press the 'WAKE' button on the board to re-wake.
