@@ -37,7 +37,7 @@ class Handler(BaseHTTPRequestHandler):
             self._respond_json(404, {"error": "not found"})
 
     def do_POST(self):
-        if self.path not in ("/sleep", "/poke"):
+        if self.path != "/sleep":
             self._respond_json(404, {"error": "not found"})
             return
 
@@ -53,26 +53,12 @@ class Handler(BaseHTTPRequestHandler):
         delay_s = max(1, min(int(body.get("delay_s", 5)), 3600))
 
         try:
-            interactions.write_shm(delay_s)
+            interactions.update_m0_with_sleep_time(delay_s)
         except OSError as e:
-            self._respond_json(500, {"error": f"write_shm: {e}"})
+            self._respond_json(
+                500, {"error": f"update_m0: {e}", "recovery": "Failed to reboot"}
+            )
             return
-
-        notify_recovery = ""
-        try:
-            interactions.notify_m0plus()
-        except OSError as e:
-            # Final fallback: hard reset M0 and retry once before failing request.
-            notify_recovery = interactions.restart_m0_remoteproc()
-            interactions.wait_for_m0_heartbeat(timeout_s=2.5)
-            try:
-                interactions.notify_m0plus()
-            except OSError:
-                self._respond_json(
-                    500,
-                    {"error": f"notify_m0plus: {e}", "recovery": "Failed to reboot"},
-                )
-                return
 
         telemetry = {}
         try:
@@ -80,29 +66,17 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             pass
 
-        if self.path == "/sleep":
-            m33_status = interactions.stop_m33_remoteproc()
-            self._respond_json(
-                200,
-                {
-                    "status": "sleeping",
-                    "delay_s": delay_s,
-                    "telemetry": telemetry,
-                    "m33": m33_status,
-                    "notify_recovery": notify_recovery,
-                },
-            )
-            interactions.standby()
-        else:
-            self._respond_json(
-                200,
-                {
-                    "status": "sent",
-                    "delay_s": delay_s,
-                    "telemetry": telemetry,
-                    "notify_recovery": notify_recovery,
-                },
-            )
+        m33_status = interactions.stop_m33_remoteproc()
+        self._respond_json(
+            200,
+            {
+                "status": "sleeping",
+                "delay_s": delay_s,
+                "telemetry": telemetry,
+                "m33": m33_status,
+            },
+        )
+        interactions.standby()
 
     def _respond_json(self, code: int, data: dict) -> None:
         self._send(code, "application/json", json.dumps(data).encode())

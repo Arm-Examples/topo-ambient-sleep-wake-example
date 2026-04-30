@@ -70,7 +70,7 @@ def _devmem_read(phys: int, size: int) -> bytes:
         os.close(fd)
 
 
-def write_shm(delay_s: int) -> None:
+def write_sleep_time_to_shm(delay_s: int) -> None:
     _devmem_write(IPC_CMD_PHYS, str(delay_s).encode() + b"\x00")
 
 
@@ -99,7 +99,7 @@ def read_telemetry() -> dict:
     }
 
 
-def notify_m0plus() -> None:
+def _send_ipcc_notification() -> None:
     """Retries up to 6 times; on first ETIMEDOUT/EBUSY resets M0 to clear stale IPCC state."""
     with _ipcc_send_lock:
         attempts = 0
@@ -129,6 +129,18 @@ def notify_m0plus() -> None:
         if last_err is not None:
             raise last_err
         raise OSError("notify_m0plus failed without errno")
+
+
+def update_m0_with_sleep_time(delay_s: int) -> None:
+    """Returns a recovery message if M0 was restarted, empty string otherwise."""
+    write_sleep_time_to_shm(delay_s)
+    try:
+        _send_ipcc_notification()
+    except OSError:
+        restart_m0_remoteproc()
+        wait_for_m0_heartbeat(timeout_s=2.5)
+        _send_ipcc_notification()  # raises OSError if still failing after recovery
+        print("Recovery restarted m0 from bad state successfully")
 
 
 def enable_ipcc2_wakeup() -> None:
