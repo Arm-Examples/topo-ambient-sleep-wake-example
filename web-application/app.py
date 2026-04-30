@@ -1,13 +1,4 @@
 #!/usr/bin/env python3
-"""
-A-class sleep/wake web app for the M0+ standby/wakeup demo.
-
-Serves a page that lets the user set a wakeup delay, writes the value to
-the shared memory region used by the M0+, notifies the M0+ via IPCC2,
-then triggers A35 standby.  The page polls /health until the board
-reconnects, showing a live "sleeping..." indicator.
-"""
-
 import json
 import os
 from http.server import BaseHTTPRequestHandler, HTTPServer
