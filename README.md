@@ -1,32 +1,61 @@
-# STM32MP257F-DK low power sleep/wake demo with Cortex M0+
+# STM32MP257 Ambient Sleep/Wake Demo
 
-This demo shows how the always-on Cortex-M0+ can suspend the A35 core when idle and wake it back up on demand, saving significant power in battery or thermally-constrained systems.
-The pattern is demonstrated through a simple web app, deployed alongside the M0+ firmware with a single `topo deploy` command using [topo](https://github.com/topolabs/topo).
+An always-on Cortex-M0+ monitors the system and suspends the A35 core when idle, then wakes it on demand via EXTI. The pattern is demonstrated through a simple web app, deployed alongside the M0+ firmware with a single `topo deploy` command using [topo](https://github.com/arm/topo).
 
 This repo is based on the [CM0PLUS_DEMO example provided by STMicroelectronics](https://github.com/STMicroelectronics/STM32CubeMP2/tree/main/Projects/STM32MP257F-DK/Demonstrations/CM0PLUS_DEMO) and adapted for use with topo and remoteproc.
 
-## What this project contains
+## Requirements
 
-- `cm0plus/`: M0+ firmware, built into a container image loaded by [remoteproc runtime](https://github.com/arm/remoteproc-runtime). Modified to return additional telemetry.
-- `power-test/`: A35 web app (`:8080`) to:
-  - Select sleep time and initiate sleep.
-  - Show debug stats and live telemetry
+- An STM32MP257 board running Linux, with SSH root access and Docker installed.
+- Before deploying to your board, you must ensure the board is set up (see below).
 
-## Quick deploy and setup
+### STM32MP257 setup
 
-```sh
-topo deploy --target root@<stm-board-ip>
+Depending on the Linux image your board is running, you may need to stop any pre-existing demo program running on the Cortex-M cores. You can ensure both cores are stopped using this SSH command:
+
+```bash
+ssh root@<target hostname> 'echo stop > /sys/class/remoteproc/remoteproc1/state; echo stop > /sys/class/remoteproc/remoteproc0/state'
 ```
 
-This builds the CMSIS application and python web container, and deploys both services as containers from `compose.yaml`:
-- `cm0plus`
-- `power-test`
+Note: if nothing is currently running on the cores, you will see "Invalid argument" errors — this is safe to ignore.
 
-You can then visit the web page to put the A core to sleep. `http://[host]:8080`
+## Usage
 
-## Verification
+The easiest way to deploy is using `topo`. Install it by following the instructions at [github.com/arm/topo](https://github.com/arm/topo).
 
-If you want to check yourself, you can check that the remoteprocessors have had their firmware deployed by running the following on the target:
+In the commands below, `<user@hostname>` refers to the SSH address of your STM32MP257 board.
+
+### Check the target's health using `topo`
+
+Check the target's health and fix any issues if necessary:
+
+```bash
+topo health --target <user@hostname>
+```
+
+### Install remoteproc-runtime on the target using `topo`
+
+Topo uses [remoteproc-runtime](https://github.com/arm/remoteproc-runtime) to deploy containers to remote processors. If it is not already installed, you can install it using topo:
+
+```bash
+topo install remoteproc-runtime --target <user@hostname>
+```
+
+### Build and deploy the project
+
+```bash
+topo deploy --target <user@hostname>
+```
+
+This builds the M0+ firmware and web app containers, then deploys both services defined in `compose.yaml`. Once deployed, visit `http://[host]:8080` to put the A35 core to sleep.
+
+## Notes
+
+About 1 in 20 sleep/wake cycles, the board fails to re-wake. Press the **WAKE** button on the board to recover. If you know the cause, please open a PR.
+>>>>>>> 7718654 (Improve Readme)
+
+You can verify the M0+ firmware is running by checking remoteproc state over SSH:
+
 ```sh
 cat /sys/class/remoteproc/remoteproc*/name
 cat /sys/class/remoteproc/remoteproc*/state
@@ -43,6 +72,5 @@ About 1 in 20 sleep/wakes cycles, the board fails to re-wake. Please press the '
 If you know the cause of this, please drop a PR!
 
 ## Licensing
-This project is licensed under Apache 2.0.
-The low-power-firmware/ directory contains STMicroelectronicesource code licensed under BSD 3-Clause.
-See the LICENSE files within that directory.
+
+This project is licensed under Apache 2.0. The `low-power-firmware/` directory contains STMicroelectronics source code licensed under BSD 3-Clause — see the LICENSE files within that directory.
