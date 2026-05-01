@@ -159,12 +159,22 @@ int main(void)
 
       uart_puts("("); uart_puts(u32_to_dec(count, buf)); uart_puts(") Send A35 wakeup request\n\r");
 
-	      /* Notify A35 */
-	      HAL_IPCC_NotifyCPU(&hipcc1, IPCC_CHANNEL_1, IPCC_CHANNEL_DIR_TX);
-	      if (ipc_wake_notify_tx_count_addr != NULL)
-	      {
-	        *ipc_wake_notify_tx_count_addr = *ipc_wake_notify_tx_count_addr + 1U;
-	      }
+      for (uint32_t notify_attempt = 1; notify_attempt <= 3; notify_attempt++)
+      {
+        uart_puts("("); uart_puts(u32_to_dec(count, buf));
+        uart_puts(") Wake notify attempt "); uart_puts(u32_to_dec(notify_attempt, buf)); uart_puts("\n\r");
+
+        HAL_IPCC_NotifyCPU(&hipcc1, IPCC_CHANNEL_1, IPCC_CHANNEL_DIR_TX);
+        if (ipc_wake_notify_tx_count_addr != NULL)
+        {
+          *ipc_wake_notify_tx_count_addr = *ipc_wake_notify_tx_count_addr + 1U;
+        }
+
+        if (notify_attempt < 3)
+        {
+          HAL_Delay(250);
+        }
+      }
 
       uart_puts("("); uart_puts(u32_to_dec(count, buf)); uart_puts(") A35 wakeup request done !\n\r");
     }

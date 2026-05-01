@@ -21,6 +21,11 @@ IPCC_CH1S = 1 << 16  # CH1S: notify M0+ on channel 1
 EXTI2_SWIER2 = 0x46230028  # EXTI2 SWIER for lines 32..63
 EXTI2_LINE60 = 1 << 28  # line 60 => bit 28 in SWIER2
 IPCC2_WAKEUP = Path("/sys/bus/platform/devices/46250000.mailbox/power/wakeup")
+IPCC2_BASE = 0x46250000
+IPCC2_C1TOC2SR = IPCC2_BASE + 0x00C  # M0+-to-A35 channel status flags (read)
+IPCC2_C2SCR = (
+    IPCC2_BASE + 0x018
+)  # A35 set/clear register; bit 0 = CH1C, clears C1TOC2SR.CH1F
 PAGE_SIZE = 0x1000
 
 _DEV_MEM = Path("/dev/mem")
@@ -144,6 +149,15 @@ def update_m0_with_sleep_time(delay_s: int) -> None:
         print("Recovery restarted m0 from bad state successfully")
 
 
+def _ensure_ipcc2_ch1_tx_flag_cleared() -> None:
+    if not (read_u32(IPCC2_C1TOC2SR) & 0x1):
+        return
+    print("ipcc2_ch1_tx flag was not correctly cleared, attempting to clear now.")
+    _devmem_write(IPCC2_C2SCR, struct.pack("<I", 0x1))
+    if read_u32(IPCC2_C1TOC2SR) & 0x1:
+        raise OSError("IPCC2 C1TOC2SR.CH1F did not clear after write to C2SCR")
+
+
 def enable_ipcc2_wakeup() -> None:
     if IPCC2_WAKEUP.read_text().strip() == "enabled":  # Needed for m0 to wake kernel
         return
@@ -175,6 +189,8 @@ def standby() -> None:
     sleep_state = assert_mem_sleep_state_exists()
 
     enable_ipcc2_wakeup()
+
+    _ensure_ipcc2_ch1_tx_flag_cleared()
 
     set_mem_sleep_deep()
 
