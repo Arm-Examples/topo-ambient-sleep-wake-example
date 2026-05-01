@@ -29,6 +29,7 @@ _SYS_POWER_MEM_SLEEP = Path("/sys/power/mem_sleep")
 _REMOTEPROC_DIR = Path("/sys/class/remoteproc")
 
 _ipcc_send_lock = threading.Lock()
+_RECOVERABLE_MAILBOX_ERRNOS = {errno.ETIMEDOUT, errno.EBUSY, errno.EAGAIN}
 
 
 def _devmem_write(phys: int, data: bytes) -> None:
@@ -100,47 +101,46 @@ def read_telemetry() -> dict[str, Any]:
     }
 
 
-def _send_ipcc_notification() -> None:
-    """Retries up to 6 times; on first ETIMEDOUT/EBUSY resets M0 to clear stale IPCC state."""
-    with _ipcc_send_lock:
-        attempts = 0
-        recovered = False
-        last_err: OSError | None = None
+def _write_ipcc_channel_1() -> None:
+    fd = os.open(MBOX_DEV, os.O_WRONLY)
+    try:
+        os.write(fd, struct.pack("<I", IPCC_CH1S))
+    finally:
+        os.close(fd)
 
-        while attempts < 6:
-            attempts += 1
+
+def _restart_m0_and_wait_for_heartbeat(timeout_s: float) -> None:
+    restart_m0_remoteproc()
+    if not wait_for_m0_heartbeat(timeout_s=timeout_s):
+        raise OSError(errno.ETIMEDOUT, "m0 heartbeat did not advance after restart")
+
+
+def _send_ipcc_notification() -> None:
+    with _ipcc_send_lock:
+        last_error: OSError | None = None
+
+        for attempt in range(1, 7):
             try:
-                fd = os.open(MBOX_DEV, os.O_WRONLY)
-                try:
-                    os.write(fd, struct.pack("<I", IPCC_CH1S))
-                finally:
-                    os.close(fd)
+                _write_ipcc_channel_1()
+                print(f"Write achieved on attempt {attempt}")
                 return
             except OSError as e:
-                last_err = e
-                if e.errno in (errno.ETIMEDOUT, errno.EBUSY, errno.EAGAIN):
-                    if not recovered:
-                        restart_m0_remoteproc()
-                        recovered = True
-                        wait_for_m0_heartbeat(timeout_s=2.5)
-                    time.sleep(0.15 * attempts)
-                    continue
-                raise
+                if e.errno not in _RECOVERABLE_MAILBOX_ERRNOS:
+                    raise
+                last_error = e
+                time.sleep(0.2 * attempt)
 
-        if last_err is not None:
-            raise last_err
-        raise OSError("notify_m0plus failed without errno")
+        assert last_error is not None
+        raise last_error
 
 
 def update_m0_with_sleep_time(delay_s: int) -> None:
-    """Returns a recovery message if M0 was restarted, empty string otherwise."""
     write_sleep_time_to_shm(delay_s)
     try:
         _send_ipcc_notification()
     except OSError:
-        restart_m0_remoteproc()
-        wait_for_m0_heartbeat(timeout_s=2.5)
-        _send_ipcc_notification()  # raises OSError if still failing after recovery
+        _restart_m0_and_wait_for_heartbeat(timeout_s=6)
+        _send_ipcc_notification()
         print("Recovery restarted m0 from bad state successfully")
 
 
