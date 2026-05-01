@@ -49,10 +49,6 @@ topo deploy --target <user@hostname>
 
 This builds the M0+ firmware and web app containers, then deploys both services defined in `compose.yaml`. Once deployed, visit `http://[host]:8080` to put the A35 core to sleep.
 
-## Notes
-
-About 1 in 20 sleep/wake cycles, the board fails to re-wake. Press the **WAKE** button on the board to recover. If you know the cause, please open a PR.
-
 You can verify the M0+ firmware is running by checking remoteproc state over SSH:
 
 ```sh
