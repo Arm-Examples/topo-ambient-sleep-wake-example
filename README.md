@@ -62,9 +62,8 @@ If you connect to the board over serial (via ST-LINK), you can use a tool such a
 `screen /dev/cu.usbmodem* 115200` 
 To watch the dmesg logs as you sleep and wake the board.
 
-## Notes
-About 1 in 20 sleep/wakes cycles, the board fails to re-wake. Please press the 'WAKE' button on the board to re-wake.
-If you know the cause of this, please drop a PR!
+## Known issues
+Occasionally, the board fails to self re-wake. Please press the 'WAKE' button on the board to wake it up.
 
 ## Licensing
 
