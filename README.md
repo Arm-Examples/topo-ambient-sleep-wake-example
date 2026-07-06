@@ -68,4 +68,4 @@ If you know the cause of this, please drop a PR!
 
 ## Licensing
 
-This project is licensed under Apache 2.0. The `low-power-firmware/` directory contains STMicroelectronics source code licensed under BSD 3-Clause — see the LICENSE files within that directory.
+This project is licensed under Apache 2.0. The `low-power-firmware/` directory contains STMicroelectronics source code licensed under the LTIMATE LIBERTY SOFTWARE LICENSE AGREEMENT — see the LICENSE files within that directory.
