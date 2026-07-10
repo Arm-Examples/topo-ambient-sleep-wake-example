@@ -67,4 +67,4 @@ Occasionally, the board fails to self re-wake. Please press the 'WAKE' button on
 
 ## Licensing
 
-This project is licensed under Apache 2.0. The `low-power-firmware/` directory contains STMicroelectronics source code licensed under the LTIMATE LIBERTY SOFTWARE LICENSE AGREEMENT — see the LICENSE files within that directory.
+This project is licensed under Apache 2.0. The `low-power-firmware/` directory contains STMicroelectronics source code licensed under the ULTIMATE LIBERTY SOFTWARE LICENSE AGREEMENT — see the LICENSE files within that directory.
