@@ -14,5 +14,7 @@ services:
 x-topo:
   name: "STM32MP257F-DK Sleep + Wake demo"
   description: "A project containing CM0PLUS_DEMO for STM32MP257F-DK, alongside a web app, which enables the Cortex M0+ to wake the Cortex A from sleep."
-  features:
-    - "remoteproc-runtime"
+  requirements:
+    - description: At least one remote processor is available
+      expression: >-
+        facts["target.remoteproc"].exists(key, key.endsWith(".name"))
